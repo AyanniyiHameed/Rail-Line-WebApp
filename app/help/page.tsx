@@ -42,7 +42,7 @@ const topics = [
       "Open Live Train Times and search for a station.",
       "Switch between Departures and Arrivals. The board refreshes itself every 30 seconds.",
     ],
-    note: "These times are sample data. For real ones, use National Rail.",
+    note: "These are real, live times from National Rail. Journeys and fares elsewhere on the site are sample data.",
   },
   {
     title: "Your account",

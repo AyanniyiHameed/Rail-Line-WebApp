@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { londonTerminals } from "@/lib/london-terminals";
-import { findStationByName } from "@/lib/stations";
 import PageHeader from "../components/PageHeader";
 import LondonTerminalsDiagram from "../components/LondonTerminalsDiagram";
 import ExternalLink from "../components/ExternalLink";
@@ -25,25 +24,19 @@ export default function RouteMapPage() {
       <section className="mt-12">
         <h2 className="text-xl font-semibold">The terminals and where they go</h2>
         <ul className="mt-5 grid gap-4 sm:grid-cols-2">
-          {londonTerminals.map((terminal) => {
-            const station = findStationByName(terminal.name);
-
-            return (
-              <li key={terminal.name} className="rounded-xl border p-5">
-                <h3 className="font-semibold">{terminal.name}</h3>
-                <p className="mt-2 text-sm leading-6 text-zinc-700">{terminal.goesTo}</p>
-                <p className="mt-2 text-xs leading-5 text-zinc-500">{terminal.operators}</p>
-                {station && (
-                  <Link
-                    href={`/live-times?station=${station.code}`}
-                    className="mt-3 inline-block text-sm font-medium text-red-600 hover:underline"
-                  >
-                    See live times →
-                  </Link>
-                )}
-              </li>
-            );
-          })}
+          {londonTerminals.map((terminal) => (
+            <li key={terminal.name} className="rounded-xl border p-5">
+              <h3 className="font-semibold">{terminal.name}</h3>
+              <p className="mt-2 text-sm leading-6 text-zinc-700">{terminal.goesTo}</p>
+              <p className="mt-2 text-xs leading-5 text-zinc-500">{terminal.operators}</p>
+              <Link
+                href={`/live-times?station=${terminal.crs}`}
+                className="mt-3 inline-block text-sm font-medium text-red-600 hover:underline"
+              >
+                See live times →
+              </Link>
+            </li>
+          ))}
         </ul>
       </section>
 

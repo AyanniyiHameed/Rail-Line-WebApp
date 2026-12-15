@@ -1,15 +1,17 @@
 'use client'
 
-import { useState } from "react";
-import { stationNames } from "@/lib/stations";
-
-const stations = stationNames();
+import { useId, useMemo, useState } from "react";
+import { searchStations, type Station } from "@/lib/stations";
+import { useStations } from "@/lib/use-stations";
 
 type Props = {
   label?: string;
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
+  // Fires when a suggestion is chosen, so the parent also gets the station code
+  onSelect?: (station: Station) => void;
+  onBlur?: () => void;
   variant?: "light" | "dark";
 };
 
@@ -20,14 +22,51 @@ const inputStyles = {
     "w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-zinc-300 outline-none backdrop-blur-md transition focus:border-white focus:ring-0",
 };
 
-const StationInput = ({ label, placeholder, value, onChange, variant = "light" }: Props) => {
+const StationInput = ({
+  label,
+  placeholder,
+  value,
+  onChange,
+  onSelect,
+  onBlur,
+  variant = "light",
+}: Props) => {
+  const listId = useId();
+  const { stations, load } = useStations();
   const [open, setOpen] = useState(false);
+  const [highlighted, setHighlighted] = useState(0);
 
-  const matches = stations.filter((station) =>
-    station.toLowerCase().includes(value.toLowerCase())
+  const matches = useMemo(
+    () => (stations ? searchStations(stations, value) : []),
+    [stations, value]
   );
   const showList =
-    open && matches.length > 0 && !(matches.length === 1 && matches[0] === value);
+    open && matches.length > 0 && !(matches.length === 1 && matches[0].name === value);
+
+  const choose = (station: Station) => {
+    onChange(station.name);
+    onSelect?.(station);
+    setOpen(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") {
+      setOpen(false);
+      return;
+    }
+    if (!showList) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlighted((i) => Math.min(i + 1, matches.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlighted((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      choose(matches[Math.min(highlighted, matches.length - 1)]);
+    }
+  };
 
   return (
     <div className="relative">
@@ -38,30 +77,52 @@ const StationInput = ({ label, placeholder, value, onChange, variant = "light" }
       )}
       <input
         type="text"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        autoComplete="off"
         placeholder={placeholder}
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
+          setHighlighted(0);
           setOpen(true);
         }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onFocus={() => {
+          load(); // fetch the station list the first time a box is used
+          setOpen(true);
+        }}
+        onBlur={() => {
+          setOpen(false);
+          onBlur?.();
+        }}
+        onKeyDown={handleKeyDown}
         className={inputStyles[variant]}
       />
 
       {showList && (
-        <ul className="absolute left-0 right-0 top-full z-10 mt-1 max-h-52 overflow-y-auto rounded-xl border border-zinc-200 bg-white py-1 shadow-xl">
-          {matches.map((station) => (
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute left-0 right-0 top-full z-10 mt-1 max-h-60 overflow-y-auto rounded-xl border border-zinc-200 bg-white py-1 shadow-xl"
+        >
+          {matches.map((station, index) => (
             <li
-              key={station}
+              key={station.code}
+              role="option"
+              aria-selected={index === highlighted}
               onMouseDown={(e) => {
-                e.preventDefault();
-                onChange(station);
-                setOpen(false);
+                e.preventDefault(); // keep focus so the box doesn't close first
+                choose(station);
               }}
-              className="cursor-pointer px-4 py-2.5 text-sm hover:bg-red-50 hover:text-red-700"
+              onMouseEnter={() => setHighlighted(index)}
+              className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-sm text-zinc-900 ${
+                index === highlighted ? "bg-red-50 text-red-700" : ""
+              }`}
             >
-              {station}
+              <span>{station.name}</span>
+              <span className="text-xs font-medium text-zinc-400">{station.code}</span>
             </li>
           ))}
         </ul>

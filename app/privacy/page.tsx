@@ -28,6 +28,12 @@ const sections = [
     ],
   },
   {
+    heading: "Live train times",
+    body: [
+      "When you open a station's board, RailLine's server asks National Rail for that station's trains. The only thing sent is the station code. Nothing about you goes to National Rail, and your browser doesn't contact them directly.",
+    ],
+  },
+  {
     heading: "Who can see your data",
     body: [
       "Only you can see your tickets in the app. The person who runs RailLine can see what's in the database. Your data is not sold or shared for marketing.",

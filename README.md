@@ -2,14 +2,14 @@
 
 A UK train booking and live train times web app, built to learn full-stack web development by making something real.
 
-> **Heads up:** RailLine is a portfolio project. Journeys, fares and live boards are **generated sample data**, and no payments are taken. Don't use it to plan a real trip. For real times, use [National Rail](https://www.nationalrail.co.uk/).
+> **Heads up:** RailLine is a portfolio project. **Live train times are real** (National Rail data), but journeys and fares are **generated sample data** and no payments are taken. Don't use it to plan or buy a real trip. For that, use [National Rail](https://www.nationalrail.co.uk/).
 
 ## What it does
 
 - **Search** journeys between stations, one-way or return (a two-step flow: pick your outbound, then your return)
 - **Book** a ticket and keep it in your own account. Tickets are saved to a real database
 - **My Tickets**: upcoming and past trips, with cancel
-- **Live train times**: departure and arrival boards that refresh every 30 seconds, and remember your last station
+- **Live train times**: real departure and arrival boards from National Rail (via the Rail Data Marketplace), refreshed every 30 seconds, including rail-replacement buses. It remembers your last station
 - **Guides and help**: plain-English articles, a London terminals sketch, and a help centre
 - Sign-up and sign-in with Clerk, phone-friendly layouts throughout
 
@@ -54,6 +54,17 @@ Open [http://localhost:3000](http://localhost:3000).
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk dashboard, API keys |
 | `CLERK_SECRET_KEY` | Clerk dashboard, API keys |
 | `DATABASE_URL` | Neon console, your project's connection string |
+| `RAIL_DATA_API_KEY` | [Rail Data Marketplace](https://raildata.org.uk): subscribe to "Live Arrival and Departure Boards", then copy the consumer key |
+| `RAIL_DATA_BASE_URL` | The same product's address, up to (not including) `/GetArrivalDepartureBoard` |
+| `RAIL_DATA_STATIONS_URL`, `RAIL_DATA_STATIONS_KEY` | *Optional.* Only to refresh the station list (see below). The "NationalRail Knowledgebase Stations (JSON)" product has its own key |
+
+### Station list
+
+The search boxes know all ~2,600 National Rail stations. The list (`lib/stations-data.json`, 100 KB) is generated from National Rail's official feed and **committed to the repo**, so the running site never has to download the feed, which is about 50 MB. It's only loaded in the browser the first time someone clicks a station box. To refresh it:
+
+```bash
+npm run stations
+```
 
 ## Project layout
 
@@ -73,8 +84,6 @@ A few design decisions worth knowing:
 
 ## Roadmap
 
-- Replace the sample live boards with real National Rail data (via the Rail Data Marketplace)
-- A full UK station list
 - Deploy to Vercel
 - Payments (Stripe), possibly
 

@@ -1,5 +1,6 @@
 export type Terminal = {
   name: string;
+  crs: string; // National Rail station code, used for the live times link
   label: string; // shorter text for the diagram
   goesTo: string;
   operators: string;
@@ -16,6 +17,7 @@ export type Terminal = {
 export const londonTerminals: Terminal[] = [
   {
     name: "London Paddington",
+    crs: "PAD",
     label: "Paddington",
     goesTo: "The West Country, South Wales, Heathrow",
     operators: "Great Western Railway, Heathrow Express, Elizabeth line",
@@ -23,6 +25,7 @@ export const londonTerminals: Terminal[] = [
   },
   {
     name: "London Marylebone",
+    crs: "MYB",
     label: "Marylebone",
     goesTo: "Buckinghamshire, Oxfordshire, Birmingham",
     operators: "Chiltern Railways",
@@ -30,6 +33,7 @@ export const londonTerminals: Terminal[] = [
   },
   {
     name: "London Euston",
+    crs: "EUS",
     label: "Euston",
     goesTo: "The West Midlands, North West England, North Wales, Scotland",
     operators: "Avanti West Coast, London Northwestern Railway, Caledonian Sleeper",
@@ -37,6 +41,7 @@ export const londonTerminals: Terminal[] = [
   },
   {
     name: "King's Cross & St Pancras",
+    crs: "KGX",
     label: "King's Cross & St Pancras",
     goesTo: "Yorkshire, the North East, Scotland, the East Midlands, Kent, Europe",
     operators: "LNER, Hull Trains, Lumo, East Midlands Railway, Thameslink, Eurostar",
@@ -44,6 +49,7 @@ export const londonTerminals: Terminal[] = [
   },
   {
     name: "London Liverpool Street",
+    crs: "LST",
     label: "Liverpool Street",
     goesTo: "Essex, Suffolk, Norfolk, Stansted Airport",
     operators: "Greater Anglia, Elizabeth line",
@@ -51,6 +57,7 @@ export const londonTerminals: Terminal[] = [
   },
   {
     name: "London Fenchurch Street",
+    crs: "FST",
     label: "Fenchurch Street",
     goesTo: "The Essex coast, including Southend",
     operators: "c2c",
@@ -58,6 +65,7 @@ export const londonTerminals: Terminal[] = [
   },
   {
     name: "London Bridge",
+    crs: "LBG",
     label: "London Bridge",
     goesTo: "Kent, Sussex and Surrey; Thameslink to Brighton and Cambridge",
     operators: "Southern, Southeastern, Thameslink",
@@ -65,6 +73,7 @@ export const londonTerminals: Terminal[] = [
   },
   {
     name: "London Waterloo",
+    crs: "WAT",
     label: "Waterloo",
     goesTo: "Surrey, Hampshire, Dorset and the South West",
     operators: "South Western Railway",
@@ -72,6 +81,7 @@ export const londonTerminals: Terminal[] = [
   },
   {
     name: "London Charing Cross",
+    crs: "CHX",
     label: "Charing Cross",
     goesTo: "Kent and south-east London",
     operators: "Southeastern",
@@ -79,6 +89,7 @@ export const londonTerminals: Terminal[] = [
   },
   {
     name: "London Victoria",
+    crs: "VIC",
     label: "Victoria",
     goesTo: "The Sussex coast, Gatwick Airport, Kent",
     operators: "Southern, Southeastern",
