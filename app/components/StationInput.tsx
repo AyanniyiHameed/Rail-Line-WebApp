@@ -1,8 +1,9 @@
 'use client'
 
 import { useId, useMemo, useState } from "react";
-import { searchStations, type Station } from "@/lib/stations";
-import { useStations } from "@/lib/use-stations";
+import { searchStations } from "@/lib/stations";
+import type { LiveStation } from "@/lib/live-stations";
+import { useStations, type StationKind } from "@/lib/use-stations";
 
 type Props = {
   label?: string;
@@ -10,7 +11,10 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   // Fires when a suggestion is chosen, so the parent also gets the station code
-  onSelect?: (station: Station) => void;
+  onSelect?: (station: LiveStation) => void;
+  // "rail" (default) = National Rail stations only, for booking journeys.
+  // "live" = also Tube / DLR / Overground stations, for live times.
+  kind?: StationKind;
   onBlur?: () => void;
   variant?: "light" | "dark";
 };
@@ -30,9 +34,10 @@ const StationInput = ({
   onSelect,
   onBlur,
   variant = "light",
+  kind = "rail",
 }: Props) => {
   const listId = useId();
-  const { stations, load } = useStations();
+  const { stations, load } = useStations(false, kind);
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
 
@@ -43,7 +48,7 @@ const StationInput = ({
   const showList =
     open && matches.length > 0 && !(matches.length === 1 && matches[0].name === value);
 
-  const choose = (station: Station) => {
+  const choose = (station: LiveStation) => {
     onChange(station.name);
     onSelect?.(station);
     setOpen(false);
@@ -122,7 +127,7 @@ const StationInput = ({
               }`}
             >
               <span>{station.name}</span>
-              <span className="text-xs font-medium text-zinc-400">{station.code}</span>
+              <span className="text-xs font-medium text-zinc-400">{station.code.length === 3 ? station.code : "TfL"}</span>
             </li>
           ))}
         </ul>

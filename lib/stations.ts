@@ -19,7 +19,7 @@ export function loadStations(): Promise<Station[]> {
 }
 
 // "King's Cross" and "kings cross" should match, and so should accents and hyphens.
-function normalise(text: string): string {
+export function normalise(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFD")
@@ -32,11 +32,11 @@ function normalise(text: string): string {
 // Best matches first:
 //   0 the station code itself ("btn")      1 name starts with the text
 //   2 a word in the name starts with it    3 the text appears anywhere in the name
-export function searchStations(stations: Station[], query: string, limit = 8): Station[] {
+export function searchStations<T extends Station>(stations: T[], query: string, limit = 8): T[] {
   const q = normalise(query);
   if (q.length < 2) return [];
 
-  const scored: { station: Station; score: number }[] = [];
+  const scored: { station: T; score: number }[] = [];
 
   for (const station of stations) {
     const name = normalise(station.name);

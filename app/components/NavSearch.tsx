@@ -18,6 +18,7 @@ const NavSearch = () => {
         setValue("");
       }}
       variant="dark"
+      kind="live"
     />
   );
 };

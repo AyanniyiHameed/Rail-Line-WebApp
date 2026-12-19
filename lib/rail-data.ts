@@ -16,6 +16,7 @@ export type RawService = {
   eta?: string;
   platform?: string;
   operator?: string;
+  operatorCode?: string;
   origin?: RawLocation[];
   destination?: RawLocation[];
   isCancelled?: boolean;
@@ -97,6 +98,7 @@ export function toDeparture(
     destination: place,
     platform: service.platform?.trim() || "TBC",
     operator: service.operator?.trim() || "-",
+    operatorCode: service.operatorCode?.trim().toUpperCase() || undefined,
     status,
     expected,
     isBus,
