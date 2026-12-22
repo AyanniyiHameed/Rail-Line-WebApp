@@ -40,15 +40,20 @@ export default function Home() {
         </div>
         
       </section>
-      <Searchbox/>  
+      {/* The same grey as the section below, so the search box sits on one background.
+          "flow-root" stops the box's negative top margin from dragging the grey up over the photo. */}
+      <div className="flow-root bg-gray-100">
+        <Searchbox />
+      </div>
 
-      {/* Each section below the first screen fades up as you reach it */}
-      <Reveal><Values /></Reveal>
+      {/* Each section below the first screen fades up as you reach it.
+          Values does its own fade, so that its grey background never disappears. */}
+      <Values />
       <Reveal><HowItWorks /></Reveal>
       <Reveal><TravelHub /></Reveal>
       <Reveal><NetworkStatus /></Reveal>
-      <Reveal><PopularRoutes/></Reveal>
       <Reveal><LondonStations /></Reveal>
+      <Reveal><PopularRoutes/></Reveal>
       <Reveal><Faqs/></Reveal>
       <Reveal><CallToAction/></Reveal>
       

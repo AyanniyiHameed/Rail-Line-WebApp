@@ -58,7 +58,7 @@ const Searchbox = () => {
   };
 
   return (
-    <div id="search" className="intro-search relative z-50 mx-auto -mt-38 mb-10 w-[calc(100%-2rem)] max-w-[75rem] rounded-2xl bg-white p-6 shadow-md sm:w-[calc(100%-5rem)]">
+    <div id="search" className="intro-search relative z-50 mx-auto -mt-38 w-[calc(100%-2rem)] max-w-[75rem] rounded-2xl bg-white p-6 shadow-md sm:w-[calc(100%-5rem)]">
 
       <h2 className="mb-4 text-lg font-semibold tracking-tight text-zinc-900">
         Plan your journey

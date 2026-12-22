@@ -2,6 +2,7 @@
 // Everything here is a pure function: no network, no secrets, easy to test.
 
 import type { Departure, DepartureStatus } from "./departures";
+import { nationalRailNotices, type Notice, type RawNrccMessage } from "./notices";
 
 // The parts of National Rail's response that we actually read
 export type RawLocation = {
@@ -21,6 +22,8 @@ export type RawService = {
   destination?: RawLocation[];
   isCancelled?: boolean;
   serviceID?: string;
+  cancelReason?: string;
+  delayReason?: string;
 };
 
 export type RawBoard = {
@@ -28,6 +31,7 @@ export type RawBoard = {
   locationName?: string;
   trainServices?: RawService[];
   busServices?: RawService[];
+  nrccMessages?: RawNrccMessage[]; // station notices
 };
 
 export type Board = {
@@ -35,6 +39,7 @@ export type Board = {
   stationName: string | null;
   departures: Departure[];
   arrivals: Departure[];
+  notices?: Notice[];
 };
 
 type Mode = "departures" | "arrivals";
@@ -92,6 +97,14 @@ export function toDeparture(
   const place = placeNames(departures ? service.destination : service.origin);
   const { status, expected } = toStatus(scheduled, estimated, service.isCancelled);
 
+  // A reason only makes sense on a train that's actually cancelled or late
+  const reason =
+    status === "Cancelled"
+      ? service.cancelReason
+      : status === "Delayed"
+        ? service.delayReason
+        : undefined;
+
   return {
     id: `${mode}-${service.serviceID ?? `${scheduled}-${place}-${index}`}`,
     scheduled,
@@ -102,6 +115,7 @@ export function toDeparture(
     status,
     expected,
     isBus,
+    reason: reason?.trim() || undefined,
   };
 }
 
@@ -136,5 +150,6 @@ export function buildBoard(raw: RawBoard): Board {
     stationName: raw.locationName ?? null,
     departures: build("departures"),
     arrivals: build("arrivals"),
+    notices: nationalRailNotices(raw.nrccMessages),
   };
 }

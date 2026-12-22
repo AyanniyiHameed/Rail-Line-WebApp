@@ -15,10 +15,33 @@ export type RawPrediction = {
   modeName?: string; // "tube" | "overground" | "dlr" | "elizabeth-line" | "tram"
   platformName?: string; // "Platform 8" | "Northbound - Platform 3" | "Platform Unknown"
   destinationName?: string; // "Stratford (London) Rail Station"
+  destinationNaptanId?: string; // the stop it ends at
   towards?: string; // fallback when destinationName is missing
   timestamp?: string; // when TfL made this prediction
   expectedArrival?: string; // ISO time, always UTC ("...Z")
 };
+
+// One timetabled train from TfL's "ArrivalDepartures" feed. Unlike predictions, this
+// feed includes CANCELLED trains and says why. Only the Overground and Elizabeth line have it.
+export type RawTimetabledService = {
+  naptanId?: string;
+  platformName?: string;
+  destinationNaptanId?: string;
+  destinationName?: string;
+  scheduledTimeOfArrival?: string;
+  scheduledTimeOfDeparture?: string;
+  estimatedTimeOfArrival?: string;
+  estimatedTimeOfDeparture?: string;
+  cause?: string;
+  departureStatus?: string; // "OnTime" | "Delayed" | "Cancelled" | ...
+};
+
+// The feed doesn't name the line, so we note which line we asked about
+export type LineService = { lineId: string; service: RawTimetabledService };
+
+// How far around "now" a cancelled train is still worth showing
+const CANCELLED_PAST_MS = 10 * 60_000;
+const CANCELLED_AHEAD_MS = 90 * 60_000;
 
 // A board that also says whether part of it is missing
 export type TflBoard = Board & {
@@ -70,9 +93,11 @@ export function toLondonClock(iso: string): string | null {
   return Number.isNaN(date.getTime()) ? null : londonClock.format(date);
 }
 
-// One prediction becomes one row, or null if we can't show it (no usable time).
+// One prediction becomes one row, or null if we shouldn't show it.
 export function toTflDeparture(prediction: RawPrediction, index: number): Departure | null {
   if (!prediction.expectedArrival) return null;
+  // A train that terminates here isn't one you can catch
+  if (prediction.destinationNaptanId && prediction.destinationNaptanId === prediction.naptanId) return null;
   const clock = toLondonClock(prediction.expectedArrival);
   if (!clock) return null;
 
@@ -92,17 +117,106 @@ export function toTflDeparture(prediction: RawPrediction, index: number): Depart
   };
 }
 
+// A cancelled train as a board row. It has no `dueAt` (it isn't coming), so the board
+// shows the word "Cancelled" instead of a countdown.
+function toCancelledRow({ lineId, service }: LineService, now: number) {
+  if (service.departureStatus !== "Cancelled") return null;
+  // A train that terminates here isn't one you can catch
+  if (service.destinationNaptanId && service.destinationNaptanId === service.naptanId) return null;
+
+  const scheduled = service.scheduledTimeOfDeparture ?? service.scheduledTimeOfArrival;
+  const at = Date.parse(scheduled ?? "");
+  if (Number.isNaN(at) || at < now - CANCELLED_PAST_MS || at > now + CANCELLED_AHEAD_MS) return null;
+
+  const clock = toLondonClock(scheduled!)!;
+  const destination = cleanPlaceName(service.destinationName);
+  const operator = OPERATORS[lineId === "elizabeth" ? "elizabeth-line" : "overground"];
+
+  const row: Departure = {
+    id: `tfl-cancelled-${service.naptanId ?? "stop"}-${lineId}-${clock}-${destination}`,
+    scheduled: clock,
+    destination,
+    platform: cleanPlatform(service.platformName),
+    operator: operator.name,
+    operatorCode: operator.code,
+    status: "Cancelled",
+    lineId,
+    reason: service.cause?.trim() || undefined,
+  };
+  return { row, at };
+}
+
+// TfL's predictions don't say why a train is late, but the timetabled feed does.
+// Match them up: same line, same destination, expected within two minutes of each other.
+function delayReasonFor(row: Departure, services: LineService[]): string | undefined {
+  for (const { lineId, service } of services) {
+    if (lineId !== row.lineId || !service.cause || service.departureStatus === "Cancelled") continue;
+    if (cleanPlaceName(service.destinationName) !== row.destination) continue;
+
+    const expected = Date.parse(service.estimatedTimeOfDeparture ?? service.estimatedTimeOfArrival ?? "");
+    const planned = Date.parse(service.scheduledTimeOfDeparture ?? service.scheduledTimeOfArrival ?? "");
+    const isLate = expected - planned >= 2 * 60_000;
+    if (isLate && Math.abs(expected - Date.parse(row.dueAt!)) <= 2 * 60_000) return service.cause.trim();
+  }
+  return undefined;
+}
+
+// TfL often lists one train twice: once with its platform and once as "Platform Unknown",
+// or once from each of a station's two stops. Same line, destination and minute = same
+// train, unless the two name different platforms. The list must already be in time order.
+function withoutRepeats<T extends { row: Departure }>(items: T[]): T[] {
+  const kept: T[] = [];
+
+  for (const item of items) {
+    const { row } = item;
+    const index = kept.findIndex(
+      ({ row: other }) =>
+        other.status === row.status &&
+        other.lineId === row.lineId &&
+        other.destination === row.destination &&
+        other.scheduled === row.scheduled &&
+        (other.platform === row.platform || other.platform === "TBC" || row.platform === "TBC")
+    );
+
+    if (index === -1) kept.push(item);
+    else if (kept[index].row.platform === "TBC") kept[index] = item; // keep the one that knows
+  }
+
+  return kept;
+}
+
+// TfL reuses a train's number when it calls at the same stop twice (out and back), so
+// two rows can share an ID. React needs every row in a list to have a different one.
+function withUniqueIds(rows: Departure[]): Departure[] {
+  const seen = new Map<string, number>();
+  return rows.map((row) => {
+    const count = (seen.get(row.id) ?? 0) + 1;
+    seen.set(row.id, count);
+    return count === 1 ? row : { ...row, id: `${row.id}-${count}` };
+  });
+}
+
 // Predictions from one or more stops -> a board. Soonest first.
 export function buildTflBoard(
   predictions: RawPrediction[],
   stationName: string | null,
-  incomplete = false
+  incomplete = false,
+  services: LineService[] = [],
+  now = Date.now()
 ): TflBoard {
-  const rows = predictions
+  const coming = predictions
     .map((p, i) => toTflDeparture(p, i))
     .filter((row): row is Departure => row !== null)
-    .sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!))
-    .slice(0, MAX_ROWS);
+    .map((row) => {
+      const reason = delayReasonFor(row, services);
+      return { row: reason ? { ...row, reason } : row, at: Date.parse(row.dueAt!) };
+    });
+
+  const cancelled = services.map((s) => toCancelledRow(s, now)).filter((item) => item !== null);
+
+  const rows = withoutRepeats([...coming, ...cancelled].sort((a, b) => a.at - b.at))
+    .slice(0, MAX_ROWS)
+    .map((item) => item.row);
 
   // The newest prediction time is the best "as of" we have
   const stamps = predictions
@@ -114,7 +228,7 @@ export function buildTflBoard(
     stationName,
     // A Tube board shows what's coming next. TfL doesn't say where a train came from,
     // so there is no separate Arrivals list.
-    departures: rows,
+    departures: withUniqueIds(rows),
     arrivals: [],
     incomplete,
   };

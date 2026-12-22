@@ -187,3 +187,18 @@ test("buildTflBoard passes the 'incomplete' flag through and skips bad rows", ()
   assert.equal(board.incomplete, true);
   assert.equal(board.departures.length, 1);
 });
+
+test("buildTflBoard leaves out trains that end at this station", () => {
+  const endsHere = { ...mildmay, id: "ends", destinationNaptanId: mildmay.naptanId };
+  const goesOn = { ...mildmay, id: "goes", destinationNaptanId: "910GSTFD" };
+  const board = buildTflBoard([endsHere, goesOn], "X");
+  assert.deepEqual(board.departures.map((d) => d.id), ["tfl-910GHGHI-goes"]);
+});
+
+test("buildTflBoard gives every row its own ID when TfL repeats one", () => {
+  // The same train calling twice: once on the way out, again on the way back
+  const again = { ...mildmay, destinationName: "Richmond", expectedArrival: "2030-01-01T12:00:00Z" };
+  const ids = buildTflBoard([mildmay, again], "X").departures.map((d) => d.id);
+  assert.equal(ids.length, 2);
+  assert.equal(new Set(ids).size, 2);
+});

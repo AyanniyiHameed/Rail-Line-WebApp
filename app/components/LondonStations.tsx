@@ -15,7 +15,7 @@ const stations = [
 
 const LondonStations = () => {
   return (
-    <section className="relative z-10 mx-auto max-w-7xl px-4 pb-16 sm:px-10 sm:pb-24">
+    <section className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-10 sm:py-20">
       <div className="mb-10">
         <h2 className="text-3xl font-semibold tracking-tight text-gray-900">
           Live boards for London&apos;s big stations

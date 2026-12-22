@@ -11,28 +11,28 @@ const faqs = [
   {
     question: "How do I book a train ticket on RailLine?",
     answer:
-      "Simply search your route, compare available journeys, and select the option that works best for you. Your ticket is delivered instantly after checkout.",
+      "Search your route, compare the journeys and pick one. Booking is a demo for now: journeys and fares are sample data, no money is taken and the ticket isn't valid for travel.",
   },
   {
     question: "Can I get refunds or change my ticket?",
     answer:
-      "Yes, depending on the ticket type. Flexible tickets can be changed or refunded, while some cheaper fares may have restrictions.",
+      "Not yet, because nothing is really being sold. When booking goes live, we want the change and refund rules shown clearly before you pay.",
   },
   {
     question: "Are there any hidden fees?",
     answer:
-      "No surprises here. The price you see is the price you pay. We keep things transparent so you can book with confidence.",
+      "Nothing is charged today. Our aim is no surprises: you'll see the full price before you pay.",
   },
   {
     question: "Do I need to print my ticket?",
     answer:
-      "Nope. Your ticket is sent digitally and can be scanned directly from your phone at the station.",
+      "Our aim is digital tickets you can show on your phone. Real tickets aren't available yet, so please buy yours from a train company or station.",
   },
 ];
 
     return (
         <>
-          <div id="faqs" className="relative max-w-4xl mx-auto flex flex-col md:flex-row items-start justify-center mb-10 gap-10 px-4 md:px-0 scroll-mt-8">
+          <div id="faqs" className="relative max-w-4xl mx-auto flex flex-col md:flex-row items-start justify-center mt-8 mb-24 sm:mt-16 sm:mb-32 gap-10 px-4 md:px-0 scroll-mt-8">
               <Image
                   className="max-w-sm object-cover rounded-xl"
                   src="/images/faqpic.jpg"

@@ -13,6 +13,8 @@ import ExternalLink from "./ExternalLink";
 import LineBadge from "./LineBadge";
 import OperatorBadge from "./OperatorBadge";
 import PlatformBadge from "./PlatformBadge";
+import StationNotices from "./StationNotices";
+import type { LineStatusRow } from "@/lib/tfl-status";
 
 type Props = {
   initialStationCode?: string;
@@ -20,8 +22,12 @@ type Props = {
 
 // "rail" = National Rail's board, "tfl" = TfL's (Tube, DLR, Overground, Elizabeth line)
 type Source = "rail" | "tfl";
-// What both of our API routes send back. `incomplete` is only set by the TfL one.
-type LoadedBoard = Board & { incomplete?: boolean };
+// What both of our API routes send back. The optional extras are only set by the TfL one.
+type LoadedBoard = Board & {
+  incomplete?: boolean;
+  lineProblems?: LineStatusRow[];
+  checksFailed?: boolean;
+};
 
 const STORAGE_KEY = "railline:live-board";
 // National Rail codes are 3 letters; TfL-only stations use longer ids like "940GZZLUOXC"
@@ -284,6 +290,22 @@ const LiveBoard = ({ initialStationCode }: Props) => {
             </p>
           )}
 
+          {/* We couldn't ask about cancellations: say so, rather than look problem-free */}
+          {data?.checksFailed && (
+            <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              We couldn&apos;t check every cancellation or station notice just now.
+            </p>
+          )}
+
+          {/* key: start collapsed again for each station and network */}
+          {data && (
+            <StationNotices
+              key={`${stationCode}-${activeSource}`}
+              notices={data.notices ?? []}
+              lineProblems={data.lineProblems ?? []}
+            />
+          )}
+
           {loadError && !data ? (
             <div className="rounded-xl border border-dashed border-zinc-300 p-8 text-center">
               <p className="font-medium">Live times are unavailable</p>
@@ -341,9 +363,20 @@ const LiveBoard = ({ initialStationCode }: Props) => {
                     key={row.id}
                     className={`${rowGrid} border-t border-zinc-100 px-4 py-3 text-sm`}
                   >
-                    <span className="font-semibold tabular-nums">{row.scheduled}</span>
+                    <span
+                      className={`font-semibold tabular-nums ${row.status === "Cancelled" ? "text-zinc-400 line-through" : ""}`}
+                    >
+                      {row.scheduled}
+                    </span>
                     <span className="min-w-0">
                       <span className="block font-medium">{row.destination}</span>
+                      {row.reason && (
+                        <span
+                          className={`mt-0.5 block text-xs leading-snug ${row.status === "Cancelled" ? "text-red-700" : "text-amber-700"}`}
+                        >
+                          {row.reason}
+                        </span>
+                      )}
                       {/* phone only: line and operator sit under the destination */}
                       <span className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
                         {line && <LineBadge line={line} />}

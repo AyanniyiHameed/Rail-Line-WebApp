@@ -1,4 +1,5 @@
 import React from 'react'
+import Reveal from './Reveal'
 
 const cardClass =
   "group rounded-2xl border border-gray-200 bg-white p-8 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
@@ -7,6 +8,7 @@ const Values = () => {
   return (
     // Full-width band: the grey runs edge to edge, the content stays centred inside
     <section className="relative z-10 bg-gray-100 py-16 sm:py-24">
+      <Reveal>
       <div className="mx-auto max-w-7xl px-6">
         {/* why choose railline section */}
         <div className="mb-12 text-center sm:mb-16">
@@ -22,7 +24,7 @@ const Values = () => {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3 lg:gap-8">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           {/* wallet */}
           <div className={cardClass}>
             <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-red-600/10">
@@ -72,8 +74,27 @@ const Values = () => {
               and you can spend less time checking the boards.
             </p>
           </div>
+
+          {/* live disruption */}
+          <div className={cardClass}>
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                <path opacity="0.4" d="M10.27 3.75C11.04 2.42 12.96 2.42 13.73 3.75L21.66 17.5C22.43 18.83 21.47 20.5 19.93 20.5H4.07C2.53 20.5 1.57 18.83 2.34 17.5L10.27 3.75Z" fill="#d97706"/>
+                <path d="M11.1 9C11.1 8.5 11.5 8.1 12 8.1C12.5 8.1 12.9 8.5 12.9 9V13C12.9 13.5 12.5 13.9 12 13.9C11.5 13.9 11.1 13.5 11.1 13V9Z" fill="#d97706"/>
+                <circle cx="12" cy="16.6" r="1.1" fill="#d97706"/>
+              </svg>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900">Know before you book</h3>
+            <div className="mt-3 h-0.5 w-10 rounded bg-amber-500 transition-all duration-300 group-hover:w-16"></div>
+            <p className="mt-4 text-sm leading-relaxed text-gray-600">
+              See delays and closures on London&apos;s Tube, Elizabeth line, Overground, DLR and trams,
+              straight from TfL and refreshed about every minute. One tap, and you know what&apos;s
+              running before you book your journey.
+            </p>
+          </div>
         </div>
       </div>
+      </Reveal>
     </section>
   )
 }

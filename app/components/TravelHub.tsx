@@ -15,14 +15,16 @@ const travelItems = [
   {
     title: "Engineering Works",
     description:
-      "Planned maintenance and upgrades can change how trains run. See upcoming engineering works, replacement services, and timetable adjustments so you can plan ahead.",
-    buttonText: "View planned works →",
+      "Planned work can close part of a line. Check which London Tube, Elizabeth line, Overground, DLR and tram services are closed or part-closed right now, before you set off.",
+    buttonText: "View line status →",
+    href: "/live-times?view=status",
   },
   {
-    title: "Live Rail Map",
+    title: "London Station Map",
     description:
-      "Get a real-time view of the network. Watch trains move across routes and see the status of services at a glance.",
-    buttonText: "Open Live Map →",
+      "Not sure which London terminal you need? See where the main stations are and where their trains go, with a link to each one’s live times.",
+    buttonText: "View station map →",
+    href: "/route-map",
   },
 ];
 

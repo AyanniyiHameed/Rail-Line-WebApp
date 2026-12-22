@@ -3,9 +3,16 @@
 // "server-only" makes the build fail if client code ever imports it.
 import "server-only";
 
-import { buildTflBoard, type RawPrediction, type TflBoard } from "./tfl-data";
+import { tflStationNotices, type RawStopDisruption } from "./notices";
+import {
+  buildTflBoard,
+  type LineService,
+  type RawPrediction,
+  type RawTimetabledService,
+  type TflBoard,
+} from "./tfl-data";
 import { findTflStation } from "./tfl-stations";
-import { buildLineStatus, type LineStatusBoard, type RawLineStatus } from "./tfl-status";
+import { buildLineStatus, type LineStatusBoard, type LineStatusRow, type RawLineStatus } from "./tfl-status";
 
 const BASE_URL = "https://api.tfl.gov.uk"; // the same for everyone, so not a secret
 const CACHE_SECONDS = 30; // reuse an answer this long, however many visitors ask
@@ -52,7 +59,32 @@ async function fetchStopPredictions(stopId: string, key: string): Promise<RawPre
   }
 }
 
-export async function fetchTflBoard(stationId: string): Promise<TflBoard> {
+// Station notices change rarely, and one list covers every station
+const NOTICE_CACHE_SECONDS = 300;
+const NOTICE_URL = `${BASE_URL}/StopPoint/Mode/tube,elizabeth-line,overground,dlr,tram/Disruption`;
+// The only lines whose cancelled trains TfL lists one by one
+const TIMETABLED_LINES = new Set(["elizabeth", "liberty", "lioness", "mildmay", "suffragette", "weaver", "windrush"]);
+
+// A TfL request whose answer is a list
+async function getList<T>(url: string, key: string, cacheSeconds: number): Promise<T[]> {
+  const response = await fetch(url, {
+    headers: { app_key: key },
+    next: { revalidate: cacheSeconds },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) throw new TflDataError(`TfL returned ${response.status}`, 502);
+
+  const body: unknown = await response.json();
+  if (!Array.isArray(body)) throw new TflDataError("TfL sent an unreadable response", 502);
+  return body as T[];
+}
+
+export type TflStationBoard = TflBoard & {
+  lineProblems: LineStatusRow[]; // disrupted lines that serve this station
+  checksFailed: boolean; // true = we couldn't check for cancellations or notices
+};
+
+export async function fetchTflBoard(stationId: string): Promise<TflStationBoard> {
   const station = findTflStation(stationId);
   if (!station) {
     throw new TflDataError("Station not found", 404);
@@ -65,9 +97,29 @@ export async function fetchTflBoard(stationId: string): Promise<TflBoard> {
 
   // A station can have several stops (Tube platforms, Overground platforms...).
   // Ask for all of them at the same time, and let one failing without sinking the rest.
-  const results = await Promise.allSettled(
-    station.stops.map((stop) => fetchStopPredictions(stop.id, key))
-  );
+  // One request per stop AND line, because the answer doesn't say which line it is
+  const timetabled = station.stops
+    .filter((stop) => stop.id.startsWith("910G"))
+    .flatMap((stop) =>
+      stop.lines
+        .filter((line) => TIMETABLED_LINES.has(line))
+        .map(async (lineId): Promise<LineService[]> => {
+          const services = await getList<RawTimetabledService>(
+            `${BASE_URL}/StopPoint/${stop.id}/ArrivalDepartures?lineIds=${lineId}`,
+            key,
+            CACHE_SECONDS
+          );
+          return services.map((service) => ({ lineId, service }));
+        })
+    );
+
+  // Everything at once. The extras are allowed to fail without losing the times.
+  const [results, serviceResults, [status], [disruptions]] = await Promise.all([
+    Promise.allSettled(station.stops.map((stop) => fetchStopPredictions(stop.id, key))),
+    Promise.allSettled(timetabled),
+    Promise.allSettled([fetchLineStatus()]),
+    Promise.allSettled([getList<RawStopDisruption>(NOTICE_URL, key, NOTICE_CACHE_SECONDS)]),
+  ]);
 
   const predictions: RawPrediction[] = [];
   let failed = 0;
@@ -90,7 +142,32 @@ export async function fetchTflBoard(stationId: string): Promise<TflBoard> {
   // Some failed: show what we have, but say the list may be missing trains
   if (failed > 0) console.error(`TfL: ${failed} of ${results.length} stops failed for ${station.id}`);
 
-  return buildTflBoard(predictions, station.name, failed > 0);
+  const services = serviceResults.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  const checksFailed =
+    serviceResults.some((r) => r.status === "rejected") ||
+    status.status === "rejected" ||
+    disruptions.status === "rejected";
+  if (checksFailed) console.error(`TfL: couldn't check all disruptions for ${station.id}`);
+
+  const served = new Set(station.stops.flatMap((stop) => stop.lines));
+  const now = Date.now();
+
+  return {
+    ...buildTflBoard(predictions, station.name, failed > 0, services, now),
+    lineProblems:
+      status.status === "fulfilled"
+        ? status.value.lines.filter((line) => served.has(line.id) && line.tone !== "good")
+        : [],
+    notices:
+      disruptions.status === "fulfilled"
+        ? tflStationNotices(
+            disruptions.value,
+            [station.id, ...station.stops.map((stop) => stop.id)],
+            now
+          )
+        : [],
+    checksFailed,
+  };
 }
 
 // Line status changes slowly (minutes, not seconds), so reuse one answer for a minute

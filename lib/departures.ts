@@ -13,6 +13,7 @@ export type Departure = {
   status: DepartureStatus;
   expected?: string;
   isBus?: boolean;
+  reason?: string; // why it's cancelled or delayed, in the operator's own words
 
   // TfL rows only (National Rail rows leave these out):
   lineId?: string; // TfL's line id, e.g. "mildmay": the exact line, which National Rail never says
