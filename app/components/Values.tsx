@@ -34,9 +34,9 @@ const Values = () => {
             <h3 className="text-lg font-semibold text-gray-900">Light on the pocket</h3>
             <div className="mt-3 h-0.5 w-10 rounded bg-red-500 transition-all duration-300 group-hover:w-16"></div>
             <p className="mt-4 text-sm leading-relaxed text-gray-600">
-              Stop overpaying for your commute with our direct-rate tickets.
-              We’ve cut out the middleman fees and hidden costs,
-              so the price you see is always the best one we’ve got.
+              Our aim is simple: clear prices with no surprise fees.
+              Booking is still on the way, and we’re building it so you
+              see the full price before you pay.
             </p>
           </div>
 
@@ -68,8 +68,8 @@ const Values = () => {
             <h3 className="text-lg font-semibold text-gray-900">Built for the hustle</h3>
             <div className="mt-3 h-0.5 w-10 rounded bg-blue-500 transition-all duration-300 group-hover:w-16"></div>
             <p className="mt-4 text-sm leading-relaxed text-gray-600">
-              Forget the ticket machine queues. We deliver your pass straight to your phone the second you buy it,
-              so you can spend less time checking the boards and more time on what matters.
+              No ticket machine queues. We’re building it so your ticket is on your phone once you book,
+              and you can spend less time checking the boards.
             </p>
           </div>
         </div>

@@ -127,3 +127,67 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Home page animations. Everything sits inside "no-preference", so people who've asked
+   their device to reduce motion just see the finished page. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The opening sequence, about 2 seconds. "backwards" hides each piece until its turn,
+     then leaves no leftover transform behind once it has finished. */
+  .intro-word {
+    perspective: 600px;
+  }
+  .intro-letter {
+    animation: intro-flip 0.45s ease-out backwards;
+  }
+  .intro-stripe {
+    transform-origin: left;
+    animation: intro-sweep 0.7s cubic-bezier(0.6, 0, 0.2, 1) backwards;
+  }
+  .intro-subtitle {
+    animation: intro-fade 0.6s ease-out 1.2s backwards;
+  }
+  .intro-button {
+    animation: intro-rise 0.5s ease-out 1.4s backwards;
+  }
+  .intro-search {
+    animation: intro-rise 0.6s ease-out 1.5s backwards;
+  }
+
+  /* The scroll fade (app/components/Reveal.tsx sets data-reveal) */
+  [data-reveal="hidden"] {
+    opacity: 0;
+    translate: 0 2rem;
+  }
+  [data-reveal="shown"] {
+    transition:
+      opacity 0.7s ease-out,
+      translate 0.7s ease-out;
+  }
+}
+
+@keyframes intro-flip {
+  from {
+    opacity: 0;
+    transform: rotateX(90deg);
+  }
+  60% {
+    opacity: 1;
+    transform: rotateX(-25deg);
+  }
+}
+@keyframes intro-sweep {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}

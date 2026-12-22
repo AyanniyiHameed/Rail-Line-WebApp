@@ -7,6 +7,11 @@ import CallToAction from "./components/CallToAction";
 import Faqs from "./components/Faqs";
 import Searchbox from "./components/Searchbox";
 import FindTrainModal from "./components/FindTrainModal";
+import HowItWorks from "./components/HowItWorks";
+import NetworkStatus from "./components/NetworkStatus";
+import LondonStations from "./components/LondonStations";
+import HeroHeading from "./components/HeroHeading";
+import Reveal from "./components/Reveal";
 
 export default function Home() {
   return (
@@ -23,26 +28,29 @@ export default function Home() {
         <div className="absolute inset-0 bg-linear-to-b from-black/70 via-black/40 to-black/70" />
 
         <div className="relative z-10 flex h-full flex-col items-center justify-center -mt-7 px-6 text-center text-white">
-          <h1 className="text-4xl font-semibold tracking-tight md:text-6xl">
-            Travel Smarter Across the UK
-          </h1>
+          <HeroHeading text="Travel Smarter Across the UK" />
 
-          <p className="mt-4 max-w-xl text-lg text-gray-200">
+          <p className="intro-subtitle mt-4 max-w-xl text-lg text-gray-200">
             Real-time journeys. Simple booking. No chaos.
           </p>
 
-          <FindTrainModal />
-          
+          <div className="intro-button">
+            <FindTrainModal />
+          </div>
         </div>
         
       </section>
       <Searchbox/>  
 
-      <Values />
-      <TravelHub />
-      <PopularRoutes/>
-      <Faqs/>
-      <CallToAction/>
+      {/* Each section below the first screen fades up as you reach it */}
+      <Reveal><Values /></Reveal>
+      <Reveal><HowItWorks /></Reveal>
+      <Reveal><TravelHub /></Reveal>
+      <Reveal><NetworkStatus /></Reveal>
+      <Reveal><PopularRoutes/></Reveal>
+      <Reveal><LondonStations /></Reveal>
+      <Reveal><Faqs/></Reveal>
+      <Reveal><CallToAction/></Reveal>
       
     
     

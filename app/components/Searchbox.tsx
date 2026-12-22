@@ -4,18 +4,23 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { searchStations } from "@/lib/stations";
 import { useStations } from "@/lib/use-stations";
-import { todayUK } from "@/lib/dates";
+import { useToday } from "@/lib/use-today";
 
 const Searchbox = () => {
   const router = useRouter();
-  const today = todayUK();
+  const today = useToday();
 
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [date, setDate] = useState("");
+
+  // Like Google Maps: the date is already today unless the visitor picks another one
+  const [pickedDate, setDate] = useState("");
+  const date = pickedDate || today;
 
   const [isReturn, setIsReturn] = useState(false);
-  const [returnDate, setReturnDate] = useState("");
+  // The return starts on the same day, and can never be before the outward date
+  const [pickedReturnDate, setReturnDate] = useState("");
+  const returnDate = pickedReturnDate >= date ? pickedReturnDate : date;
   const [passengers, setPassengers] = useState(1);
 
   // Station autocomplete: which box is open, and the matches for what's typed in it
@@ -53,7 +58,11 @@ const Searchbox = () => {
   };
 
   return (
-    <div id="search" className="relative mx-auto z-50 -mt-38 max-w-6xl rounded-2xl bg-white p-6 shadow-md">
+    <div id="search" className="intro-search relative z-50 mx-auto -mt-38 mb-10 w-[calc(100%-2rem)] max-w-[75rem] rounded-2xl bg-white p-6 shadow-md sm:w-[calc(100%-5rem)]">
+
+      <h2 className="mb-4 text-lg font-semibold tracking-tight text-zinc-900">
+        Plan your journey
+      </h2>
 
       {/* TOP ROW */}
       <div className="grid gap-4 md:grid-cols-6 items-center">

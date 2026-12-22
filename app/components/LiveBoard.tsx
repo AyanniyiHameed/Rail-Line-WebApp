@@ -178,14 +178,9 @@ const LiveBoard = ({ initialStationCode }: Props) => {
       : data?.generatedAt?.match(/T(\d{2}:\d{2}:\d{2})/)?.[1];
 
   return (
-    <main className="mx-auto max-w-4xl px-6 pb-20 pt-10 sm:pt-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Live Train Times</h1>
-      <p className="mt-1 text-sm text-zinc-600">
-        Departures and arrivals for any UK station, plus live Tube, DLR, Overground and
-        Elizabeth line times in London.
-      </p>
-
-      <div className="mt-8 grid gap-4 sm:grid-cols-[1fr_auto]">
+    // The page around this (heading, tabs, <main>) lives in app/live-times/page.tsx
+    <div>
+      <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <StationInput
           label="Station"
           placeholder="Search for a station"
@@ -398,7 +393,7 @@ const LiveBoard = ({ initialStationCode }: Props) => {
           </p>
         </div>
       )}
-    </main>
+    </div>
   );
 };
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { ArrowUpDown, Minus, Plus, X } from "lucide-react";
-import { todayUK } from "@/lib/dates";
+import { useToday } from "@/lib/use-today";
 import StationInput from "./StationInput";
 
 type Props = {
@@ -21,12 +21,15 @@ const FindTrainModal = ({
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [date, setDate] = useState("");
+  const [pickedDate, setDate] = useState("");
   const [isReturn, setIsReturn] = useState(false);
-  const [returnDate, setReturnDate] = useState("");
+  const [pickedReturnDate, setReturnDate] = useState("");
   const [passengers, setPassengers] = useState(1);
 
-  const today = todayUK();
+  // Both dates start as today, the same as the search box on the home page
+  const today = useToday();
+  const date = pickedDate || today;
+  const returnDate = pickedReturnDate >= date ? pickedReturnDate : date;
   const canSearch = from && to && date >= today && (!isReturn || returnDate);
 
   const handleSwap = () => {

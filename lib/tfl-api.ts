@@ -5,6 +5,7 @@ import "server-only";
 
 import { buildTflBoard, type RawPrediction, type TflBoard } from "./tfl-data";
 import { findTflStation } from "./tfl-stations";
+import { buildLineStatus, type LineStatusBoard, type RawLineStatus } from "./tfl-status";
 
 const BASE_URL = "https://api.tfl.gov.uk"; // the same for everyone, so not a secret
 const CACHE_SECONDS = 30; // reuse an answer this long, however many visitors ask
@@ -90,4 +91,40 @@ export async function fetchTflBoard(stationId: string): Promise<TflBoard> {
   if (failed > 0) console.error(`TfL: ${failed} of ${results.length} stops failed for ${station.id}`);
 
   return buildTflBoard(predictions, station.name, failed > 0);
+}
+
+// Line status changes slowly (minutes, not seconds), so reuse one answer for a minute
+const STATUS_CACHE_SECONDS = 60;
+// The five kinds of transport we show, in TfL's own names. This is a fixed address,
+// not something a visitor can change.
+const STATUS_URL = `${BASE_URL}/Line/Mode/tube,elizabeth-line,overground,dlr,tram/Status`;
+
+export async function fetchLineStatus(): Promise<LineStatusBoard> {
+  const key = process.env.TFL_API_KEY;
+  if (!key) {
+    throw new TflDataError("Live data is not configured", 500);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(STATUS_URL, {
+      headers: { app_key: key },
+      next: { revalidate: STATUS_CACHE_SECONDS },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw new TflDataError("Could not reach TfL", 502);
+  }
+
+  if (!response.ok) {
+    throw new TflDataError(`TfL returned ${response.status}`, 502);
+  }
+
+  try {
+    const body: unknown = await response.json();
+    if (!Array.isArray(body)) throw new Error("not a list");
+    return buildLineStatus(body as RawLineStatus[]);
+  } catch {
+    throw new TflDataError("TfL sent an unreadable response", 502);
+  }
 }
